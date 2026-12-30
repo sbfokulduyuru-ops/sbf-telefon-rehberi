@@ -545,6 +545,42 @@
         .replace(/[^a-zçğıöşü]/gi, "");
     }
 
+    function normalizeUnits(raw) {
+      var arr = [];
+      if (Array.isArray(raw)) {
+        arr = raw;
+      } else if (raw && typeof raw === "object") {
+        arr = Object.keys(raw).map(function (k) { return raw[k]; });
+      }
+      return arr
+        .filter(function (u) { return u && typeof u === "object"; })
+        .map(function (u, idx) {
+          var members = [];
+          if (Array.isArray(u.members)) {
+            members = u.members;
+          } else if (u.members && typeof u.members === "object") {
+            members = Object.keys(u.members).map(function (k) { return u.members[k]; });
+          }
+          return {
+            id: u.id || ("u_" + idx),
+            name: u.name || "BİRİM",
+            members: members
+              .filter(function (m) { return m && typeof m === "object"; })
+              .map(function (m, mIdx) {
+                return {
+                  id: m.id || ("p_" + idx + "_" + mIdx),
+                  title: m.title || "",
+                  name: m.name || "",
+                  role: m.role || "",
+                  ext: m.ext || "",
+                  email: m.email || "",
+                  gender: m.gender || ""
+                };
+              })
+          };
+        });
+    }
+
     function detectGenderClass(member) {
       if (member.gender === "male") return "gender-male";
       if (member.gender === "female") return "gender-female";
@@ -594,7 +630,8 @@
         var saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           var parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          var normalized = normalizeUnits(parsed);
+          if (normalized.length > 0) return normalized;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(INITIAL_DATA));
@@ -628,13 +665,16 @@
         .then(function(remote) {
           if (!remote) return;
           var changed = false;
-          if (remote.data && Array.isArray(remote.data.units) && remote.data.units.length > 0) {
-            var snap = JSON.stringify(remote.data);
-            if (snap !== lastFbSnapshot && !isAdmin) {
-              lastFbSnapshot = snap; data = remote.data.units;
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
-              changed = true;
-            } else if (isInitial) { lastFbSnapshot = snap; data = remote.data.units; changed = true; }
+          if (remote.data && remote.data.units) {
+            var normalized = normalizeUnits(remote.data.units);
+            if (normalized.length > 0) {
+              var snap = JSON.stringify(remote.data);
+              if (snap !== lastFbSnapshot && !isAdmin) {
+                lastFbSnapshot = snap; data = normalized;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+                changed = true;
+              } else if (isInitial) { lastFbSnapshot = snap; data = normalized; changed = true; }
+            }
           }
           if (remote.info && typeof remote.info.html === "string") {
             var infoStrip = document.getElementById("infoStrip");
@@ -841,16 +881,18 @@
     }
 
     function render() {
+      data = normalizeUnits(data);
       populateUnitSelects();
       var grid = document.getElementById("unitsGrid"), filterVal = document.getElementById("unitFilter").value, query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("tr-TR");
       grid.innerHTML = ""; var totalShown = 0;
 
       for (var u = 0; u < data.length; u++) {
         (function(unit) {
-          if (filterVal !== "ALL" && unit.id !== filterVal) return;
-          var filteredMembers = unit.members.filter(function(m) {
+          if (!unit || filterVal !== "ALL" && unit.id !== filterVal) return;
+          var membersList = Array.isArray(unit.members) ? unit.members : [];
+          var filteredMembers = membersList.filter(function(m) {
             if (!query) return true;
-            return (unit.name + " " + m.title + " " + m.name + " " + m.role + " " + m.ext + " " + m.email).toLocaleLowerCase("tr-TR").indexOf(query) !== -1;
+            return ((unit.name || "") + " " + (m.title || "") + " " + (m.name || "") + " " + (m.role || "") + " " + (m.ext || "") + " " + (m.email || "")).toLocaleLowerCase("tr-TR").indexOf(query) !== -1;
           });
           if (query && filteredMembers.length === 0) return;
           totalShown++;
