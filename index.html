@@ -66,6 +66,7 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      text-decoration: none;
     }
     .btn-red { background: var(--red); color: #fff; }
     .btn-red:hover { background: var(--red-dark); }
@@ -93,6 +94,7 @@
       color: var(--text-main);
     }
     .search-input { flex: 1; min-width: 200px; }
+    .action-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .admin-bar {
       display: none;
       margin-top: 12px;
@@ -283,7 +285,7 @@
         display: block !important;
         zoom: 1 !important;
       }
-      .toolbar, .admin-bar, .row-actions, .drag-handle, .unit-admin-btn, #authBtn { display: none !important; }
+      .toolbar, .admin-bar, .row-actions, .drag-handle, .unit-admin-btn, #authBtn, #exitBtn { display: none !important; }
       .header-panel {
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
@@ -365,6 +367,7 @@
         <div class="header-right">
           <div class="live-clock" id="liveClock">Yükleniyor...</div>
           <button class="btn btn-navy" id="authBtn" type="button">Yönetici Girişi</button>
+          <a class="btn btn-red" id="exitBtn" href="https://sbf.anadolu.edu.tr/">Çıkış</a>
         </div>
       </div>
 
@@ -473,7 +476,7 @@
   </div>
 
   <script>
-    var ADMIN_PASSWORD = "12345sbf";
+    var ADMIN_PASSWORD = "12345";
     var STORAGE_KEY = "sbf_rehber_data_v5";
     var INFO_STORAGE_KEY = "sbf_rehber_info_v1";
     var FIREBASE_DB_URL = "https://sbf-rehber-default-rtdb.europe-west1.firebasedatabase.app";
