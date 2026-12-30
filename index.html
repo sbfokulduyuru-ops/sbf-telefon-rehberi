@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SBF Birimler Arası Telefon Rehberi</title>
+  <style>
+    :root {
+      --navy: #002d54;
+      --navy-light: #0a467a;
+      --red: #c8102e;
+      --red-dark: #a00c24;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #001f3f 0%, #002d54 58%, #5c1020 100%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 18px;
+      line-height: 1.4;
+    }
+    .container { max-width: 1440px; margin: 0 auto; }
+    .header-panel {
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 18px;
+      padding: 18px 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      margin-bottom: 20px;
+      border-top: 5px solid var(--red);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-group h1 { font-size: 1.45rem; color: var(--navy); font-weight: 800; }
+    .title-group .subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
+    .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .live-clock {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--navy);
+      background: #f1f5f9;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: var(--red-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-light); }
+    .btn-green { background: #0f766e; color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 6px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+    }
+    .search-box { display: flex; flex: 1; min-width: 240px; gap: 8px; flex-wrap: wrap; }
+    .search-input, .select-filter {
+      padding: 9px 13px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #f8fafc;
+      color: var(--text-main);
+    }
+    .search-input { flex: 1; min-width: 200px; }
+    .admin-bar {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(90deg, #fff1f2 0%, #eff6ff 100%);
+      border: 1px solid #fecdd3;
+      border-radius: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    body.is-admin .admin-bar { display: flex; }
+    .admin-badge { background: var(--red); color: #fff; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: #334155;
+      background: #f8fafc;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border-left: 4px solid var(--navy);
+    }
+    .info-strip span strong { color: var(--navy); }
+    body.is-admin .info-strip { outline: 2px dashed var(--navy); background: #eff6ff; }
+    body.is-admin .info-strip[contenteditable="true"]:focus { outline: 2px solid var(--red); background: #fff; }
+    .units-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      .units-grid { grid-template-columns: 1fr; }
+      .header-panel { padding: 14px; }
+      .title-group h1 { font-size: 1.18rem; }
+    }
+    .unit-card {
+      background: #fff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+    }
+    body.is-admin .unit-card .unit-header { cursor: grab; }
+    .unit-card.dragging { opacity: 0.45; outline: 2px dashed var(--red); }
+    .unit-card.drag-over-unit { outline: 3px solid var(--red); }
+    .unit-header {
+      background: linear-gradient(90deg, var(--navy) 0%, #163e6c 65%, var(--red) 100%);
+      color: #fff;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .unit-title { font-size: 0.96rem; font-weight: 800; text-transform: uppercase; }
+    .unit-meta { display: flex; align-items: center; gap: 6px; }
+    .count-pill { background: rgba(255, 255, 255, 0.22); color: #fff; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .unit-list { padding: 10px; min-height: 54px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .unit-list.drag-over { background: #e0f2fe; outline: 2px dashed var(--navy); outline-offset: -4px; border-radius: 8px; }
+    .person-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left-width: 4px;
+      border-left-color: #cbd5e1;
+    }
+    .person-row.gender-male { border-left: 4px solid var(--navy); }
+    .person-row.gender-female { border-left: 4px solid var(--red); }
+    .person-row:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .person-row.gender-male:hover { border-left-color: var(--navy); }
+    .person-row.gender-female:hover { border-left-color: var(--red); }
+    .person-row.dragging { opacity: 0.45; border: 2px dashed var(--red); }
+    .drag-handle { display: none; cursor: grab; color: #64748b; font-size: 1.05rem; user-select: none; }
+    body.is-admin .drag-handle { display: inline-block; }
+    .person-index { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); min-width: 18px; }
+    .person-info { flex: 1; min-width: 0; }
+    .person-name-line { font-size: 0.9rem; font-weight: 400; color: var(--navy); word-break: break-word; }
+    .person-title { font-size: 0.9rem; font-weight: 700; color: var(--navy); margin-right: 4px; }
+    .person-name { font-weight: 400; color: var(--navy); }
+    .person-role { font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+    .person-email { display: inline-block; margin-top: 2px; font-size: 0.75rem; color: #0369a1; text-decoration: none; word-break: break-all; }
+    .ext-badge {
+      background: #eff6ff;
+      color: var(--navy);
+      border: 1px solid #bfdbfe;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+    .ext-badge.empty { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; font-weight: 600; }
+    .row-actions, .unit-admin-btn { display: none; }
+    body.is-admin .row-actions { display: inline-flex; align-items: center; gap: 4px; }
+    body.is-admin .unit-admin-btn {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .icon-btn {
+      border: none;
+      background: #e2e8f0;
+      color: #1e293b;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .icon-btn.edit:hover { background: #bfdbfe; color: var(--navy); }
+    .icon-btn.del:hover { background: #fecaca; color: var(--red); }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 18, 38, 0.65);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 440px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); overflow: hidden; }
+    .modal-header { background: linear-gradient(90deg, var(--navy) 0%, var(--red) 100%); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-close { background: none; border: none; color: #fff; font-size: 1.35rem; cursor: pointer; }
+    .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 9px 11px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; }
+    .gender-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gender-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      margin: 0 !important;
+    }
+    .gender-box input[type="radio"] { display: none; }
+    .gender-box.male-box { border-color: var(--navy); color: var(--navy); background: #fff; }
+    .gender-box.female-box { border-color: var(--red); color: var(--red); background: #fff; }
+    .gender-box.male-box:has(input:checked) { background: var(--navy); color: #fff; }
+    .gender-box.female-box:has(input:checked) { background: var(--red); color: #fff; }
+    .modal-footer { padding: 12px 18px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .error-msg { color: var(--red); font-size: 0.82rem; font-weight: 700; display: none; }
+    footer { margin-top: 26px; text-align: center; color: rgba(255, 255, 255, 0.88); font-size: 0.82rem; padding: 10px; }
+    .empty-state { text-align: center; color: #94a3b8; font-size: 0.84rem; padding: 18px 10px; }
+    @page { size: A4 portrait; margin: 2mm; }
+    @media print {
+      html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: 293mm !important; overflow: hidden !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .container { max-width: none !important; width: 100% !important; height: 100% !important; display: flex !important; flex-direction: column !important; zoom: 0.56; }
+      .toolbar, .admin-bar, .row-actions, .drag-handle, .unit-admin-btn, #authBtn { display: none !important; }
+      .header-panel { box-shadow: none !important; border: 1px solid #cbd5e1 !important; border-top: 3px solid var(--red) !important; padding: 4px 8px !important; margin-bottom: 4px !important; border-radius: 5px !important; break-inside: avoid; }
+      .header-top { padding-bottom: 2px !important; gap: 4px !important; }
+      .title-group h1 { font-size: 0.92rem !important; }
+      .title-group .subtitle { font-size: 0.62rem !important; margin-top: 0 !important; }
+      .live-clock { font-size: 0.64rem !important; padding: 2px 6px !important; }
+      .info-strip { margin-top: 3px !important; padding: 2px 6px !important; font-size: 0.6rem !important; gap: 2px 8px !important; }
+      .units-grid { display: block !important; column-count: 3 !important; column-gap: 4px !important; column-fill: balance !important; width: 100% !important; flex: 1 !important; }
+      .unit-card { display: inline-block !important; width: 100% !important; margin-bottom: 4px !important; box-shadow: none !important; border: 1px solid #94a3b8 !important; border-radius: 5px !important; break-inside: avoid; page-break-inside: avoid; }
+      .unit-header { background: linear-gradient(90deg, var(--navy) 0%, #163e6c 65%, var(--red) 100%) !important; padding: 2.5px 6px !important; }
+      .unit-title { font-size: 0.64rem !important; }
+      .count-pill { font-size: 0.58rem !important; padding: 0 5px !important; }
+      .unit-list { padding: 2px !important; gap: 1.5px !important; }
+      .person-row { padding: 1.5px 4px !important; gap: 3px !important; border-radius: 3px !important; }
+      .person-row.gender-male { border-left: 3px solid var(--navy) !important; }
+      .person-row.gender-female { border-left: 3px solid var(--red) !important; }
+      .person-index { font-size: 0.55rem !important; min-width: 10px !important; }
+      .person-name-line { font-size: 0.6rem !important; font-weight: 400 !important; line-height: 1.02 !important; }
+      .person-title, .person-role { font-size: 0.6rem !important; font-weight: 700 !important; color: var(--navy) !important; line-height: 1.02 !important; }
+      .person-email { font-size: 0.52rem !important; margin-top: 0 !important; line-height: 0.98 !important; color: #0369a1 !important; text-decoration: none !important; }
+      .ext-badge { font-size: 0.57rem !important; padding: 0.5px 4px !important; border-radius: 2px !important; }
+      footer { color: #334155 !important; margin-top: 3px !important; padding: 1px !important; font-size: 0.6rem !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header-panel">
+      <div class="header-top">
+        <div class="title-group">
+          <h1>SBF BİRİMLER ARASI TELEFON REHBERİ</h1>
+          <div class="subtitle">Anadolu Üniversitesi • Sağlık Bilimleri Fakültesi</div>
+        </div>
+        <div class="header-right">
+          <div class="live-clock" id="liveClock">Yükleniyor...</div>
+          <button class="btn btn-navy" id="authBtn" type="button">Yönetici Girişi</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <select id="unitFilter" class="select-filter">
+            <option value="ALL">Tüm Birimler</option>
+          </select>
+          <input type="search" id="searchInput" name="sbf_rehber_arama" autocomplete="off" class="search-input" placeholder="İsim, görev, unvan, dahili no veya e-posta ara..." />
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-navy" id="printBtn" type="button">Yazdır / PDF</button>
+        </div>
+      </div>
+
+      <div class="admin-bar" id="adminBar">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="admin-badge">YÖNETİCİ MODU AKTİF</span>
+          <span style="font-size:0.8rem; color:#334155;">Personel satırlarını <strong>⋮⋮</strong> ile sürükleyip yer değiştirebilirsiniz.</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-red btn-sm" id="addPersonGlobalBtn" type="button">+ Personel Ekle</button>
+          <button class="btn btn-navy btn-sm" id="addUnitBtn" type="button">+ Birim Ekle</button>
+          <button class="btn btn-green btn-sm" id="exportJsonBtn" type="button">Güncel JSON İndir</button>
+          <button class="btn btn-outline btn-sm" id="resetBtn" type="button">Varsayılana Dön</button>
+        </div>
+      </div>
+
+      <div class="info-strip" id="infoStrip">
+        <span><strong>Fakülte Tel:</strong> 0222 320 51 45</span>
+        <span><strong>Üniversite:</strong> 0222 335 05 80</span>
+        <span><strong>Santral:</strong> 2210 - 2211</span>
+        <span><strong>Faks:</strong> 0222 335 05 80 - 1840</span>
+        <span><strong>Öğrenci İşleri:</strong> 0222 211 63 08</span>
+        <span><strong>E-posta:</strong> <a href="https://eposta.anadolu.edu.tr/owa/#path=/mail" target="_blank" rel="noopener noreferrer" style="color:#0369a1; text-decoration:none;">sbfak@anadolu.edu.tr</a></span>
+        <span><strong>Adres:</strong> Yeşiltepe Mah. Yunusemre Kampüsü, Tepebaşı / Eskişehir 26470</span>
+      </div>
+    </header>
+
+    <main class="units-grid" id="unitsGrid"></main>
+
+    <footer>© 2027 SBF Bilgi İşlem Birimi - Tüm Hakları Saklıdır.</footer>
+  </div>
+
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Yönetici Girişi</h3><button class="modal-close" type="button" data-close="loginModal">×</button></div>
+      <form id="loginForm">
+        <div class="modal-body">
+          <div class="form-group"><label for="adminPass">Yönetici Şifresi</label><input type="password" id="adminPass" placeholder="Şifreyi giriniz..." required /></div>
+          <div class="error-msg" id="loginError">Hatalı şifre! Lütfen tekrar deneyin.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" data-close="loginModal">İptal</button><button type="submit" class="btn btn-red">Giriş Yap</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="personModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="personModalTitle">Yeni Personel Ekle</h3><button class="modal-close" type="button" data-close="personModal">×</button></div>
+      <form id="personForm">
+        <div class="modal-body">
+          <input type="hidden" id="editUnitId" /><input type="hidden" id="editPersonId" />
+          <div class="form-group"><label for="personUnitSelect">Birim</label><select id="personUnitSelect" required></select></div>
+          <div class="form-group"><label for="personTitle">Unvan</label><input type="text" id="personTitle" placeholder="Örn: Prof. Dr., Doç. Dr." /></div>
+          <div class="form-group"><label for="personName">Adı Soyadı / Oda Adı</label><input type="text" id="personName" required /></div>
+          <div class="form-group"><label for="personRole">Görevi</label><input type="text" id="personRole" /></div>
+          <div class="form-group"><label for="personExt">Dahili No</label><input type="text" id="personExt" /></div>
+          <div class="form-group"><label for="personEmail">E-posta</label><input type="email" id="personEmail" placeholder="ornek@anadolu.edu.tr" /></div>
+          <div class="form-group">
+            <label>Cinsiyet</label>
+            <div class="gender-boxes">
+              <label class="gender-box male-box"><input type="radio" name="personGender" id="genderMale" value="male" />Bay</label>
+              <label class="gender-box female-box"><input type="radio" name="personGender" id="genderFemale" value="female" />Bayan</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" data-close="personModal">İptal</button><button type="submit" class="btn btn-red">Kaydet</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editUnitModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Birim Adını Düzenle</h3><button class="modal-close" type="button" data-close="editUnitModal">×</button></div>
+      <form id="editUnitForm">
+        <div class="modal-body">
+          <input type="hidden" id="editUnitTargetId" />
+          <div class="form-group"><label for="editUnitName">Birim Adı</label><input type="text" id="editUnitName" required /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" data-close="editUnitModal">İptal</button><button type="submit" class="btn btn-red">Kaydet</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="unitModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Yeni Birim Ekle</h3><button class="modal-close" type="button" data-close="unitModal">×</button></div>
+      <form id="unitForm">
+        <div class="modal-body">
+          <div class="form-group"><label for="newUnitName">Birim Adı</label><input type="text" id="newUnitName" required /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" data-close="unitModal">İptal</button><button type="submit" class="btn btn-navy">Ekle</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var ADMIN_PASSWORD = "12345";
+    var STORAGE_KEY = "sbf_rehber_data_v5";
+    var INFO_STORAGE_KEY = "sbf_rehber_info_v1";
+    var FIREBASE_DB_URL = "https://sbf-rehber-default-rtdb.europe-west1.firebasedatabase.app";
+    var FB_PATH = "/sbf_rehber";
+    var OWA_MAIL_URL = "https://eposta.anadolu.edu.tr/owa/#path=/mail";
+    var fbPollTimer = null;
+    var lastFbSnapshot = "";
+
+    var INITIAL_DATA = [
+      { id: "dekanlik", name: "DEKANLIK", members: [
+        { id: "p1", title: "Prof. Dr.", name: "Nalan GÜNDOĞDU-KARABURUN", role: "Dekan", ext: "1855", email: "ngundogd@anadolu.edu.tr", gender: "female" },
+        { id: "p2", title: "", name: "Nida KAVSAOĞLU", role: "Dekan Sekreteri", ext: "1841", email: "nakgun@anadolu.edu.tt", gender: "female" },
+        { id: "p3", title: "Doç. Dr.", name: "Merve İKİZ BOZSOY", role: "Dekan Yardımcısı", ext: "1850-1876", email: "merveikizbozsoy@anadolu.edu.tr", gender: "female" },
+        { id: "p4", title: "", name: "Dekan Yardımcısı", role: "Dekan Yardımcısı", ext: "1849", email: "", gender: "" },
+        { id: "p5", title: "", name: "Nevra SOĞANCI", role: "Dekan Yardımcısı Sekreteri", ext: "1843", email: "nevrayenigelen@anadolu.edu.tr", gender: "female" },
+        { id: "p6", title: "", name: "Fehmi ÇETİN", role: "Fakülte Sekreteri", ext: "1845", email: "fehmic@anadolu.edu.tr", gender: "male" },
+        { id: "p7", title: "", name: "Seda FIRTINA", role: "Fakülte Sekreter Sekreteri", ext: "1844", email: "sedaferah@anadolu.edu.tr", gender: "female" },
+        { id: "p8", title: "", name: "Özlem ÖĞRETMENOĞLU", role: "Tahakkuk", ext: "1882", email: "oogretmenoglu@anadolu.edu.tr", gender: "female" },
+        { id: "p9", title: "", name: "Saadet YAVUZ", role: "Dekanlık Çay Ocağı", ext: "1848", email: "saadetyavuz@anadolu.edu.tr", gender: "female" },
+        { id: "p10", title: "", name: "Yazı İşleri", role: "Yazı İşleri", ext: "1853", email: "", gender: "" },
+        { id: "p11", title: "", name: "Dekanlık Çalışma Odası", role: "Çalışma Odası", ext: "1847", email: "", gender: "" },
+        { id: "p12", title: "", name: "Dekanlık Toplantı Odası", role: "Toplantı Odası", ext: "", email: "", gender: "" }
+      ]},
+      { id: "dkt", name: "DİL VE KONUŞMA TERAPİSİ BÖLÜMÜ", members: [
+        { id: "dkt1", title: "Prof. Dr.", name: "Elçin TADIHAN ÖZKAN", role: "Bölüm Başkanı", ext: "1852", email: "etadihan@anadolu.edu.tr", gender: "female" },
+        { id: "dkt2", title: "", name: "Semiha BOYALAN", role: "Bölüm Sekreteri", ext: "1877", email: "sboyalan@anadolu.edu.tr", gender: "female" },
+        { id: "dkt3", title: "Dr. Öğr. Üyesi", name: "Semra SELVİ BALO", role: "Bölüm Başk. Yard.", ext: "1874", email: "semraselvi@anadolu.edu.tr", gender: "female" },
+        { id: "dkt4", title: "Prof. Dr.", name: "Özlem DİKEN", role: "Öğretim Üyesi", ext: "1899", email: "odogramaci@anadolu.edu.tr", gender: "female" },
+        { id: "dkt5", title: "Doç. Dr.", name: "Merve İKİZ BOZSOY", role: "Öğretim Üyesi", ext: "1876", email: "merveikizbozsoy@anadolu.edu.tr", gender: "female" },
+        { id: "dkt6", title: "Dr. Öğr. Üyesi", name: "Eren BALO", role: "Öğretim Üyesi", ext: "1874", email: "ebalo@anadolu.edu.tr", gender: "male" },
+        { id: "dkt7", title: "Dr. Öğr. Üyesi", name: "Merve Nur SARIYER TEMELLİ", role: "Öğretim Üyesi", ext: "1870", email: "mnsariyer@anadolu.edu.tr", gender: "female" },
+        { id: "dkt8", title: "Dr. Öğr. Üyesi", name: "Beyza Nur DÜKAR", role: "Öğretim Üyesi", ext: "1873", email: "beyzanursezer@anadolu.edu.tr", gender: "female" },
+        { id: "dkt9", title: "Öğr. Gör.", name: "Barış DİNÇER", role: "Öğretim Elemanı", ext: "1872", email: "bdinçer@anadolu.edu.tr", gender: "male" },
+        { id: "dkt10", title: "Öğr. Gör.", name: "Hasan PAMUK", role: "Öğretim Elemanı", ext: "2192", email: "hasanpamuk@anadolu.edu.tr", gender: "male" },
+        { id: "dkt11", title: "Öğr. Gör.", name: "Dilara DERİN", role: "Öğretim Elemanı", ext: "2190", email: "dilaraderin@anadolu.edu.tr", gender: "female" },
+        { id: "dkt12", title: "Araş. Gör. Dr.", name: "Tuğçe NERGİZ", role: "Öğretim Elemanı", ext: "1871", email: "tugce_nergiz@anadolu.edu.tr", gender: "female" },
+        { id: "dkt13", title: "Araş. Gör.", name: "Batuhan ÖKTE", role: "Öğretim Elemanı", ext: "1871", email: "batuhan_okte@anadolu.edu.tr", gender: "male" },
+        { id: "dkt14", title: "Araş. Gör. Dr.", name: "İlayda KINCAL", role: "Öğretim Elemanı", ext: "1878", email: "ilaydakincal@anadolu.edu.tr", gender: "female" },
+        { id: "dkt15", title: "Araş. Gör.", name: "Buğse DURMUŞ", role: "Öğretim Elemanı", ext: "1878", email: "bugse_durmus@anadolu.edu.tr", gender: "female" },
+        { id: "dkt16", title: "Araş. Gör.", name: "Sacide Ebrar GEÇAY", role: "Öğretim Elemanı", ext: "1878", email: "seenginar@anadolu.edu.tr", gender: "female" }
+      ]},
+      { id: "shz", name: "SOSYAL HİZMET BÖLÜMÜ", members: [
+        { id: "shz1", title: "Prof. Dr.", name: "Aliye MAVİLİ", role: "Bölüm Başkanı", ext: "1863", email: "aliyemavili@anadolu.edu.tr", gender: "female" },
+        { id: "shz2", title: "", name: "Emine ACAR", role: "Bölüm Sekreteri", ext: "1868", email: "emine_acar@anadolu.edu.tr", gender: "female" },
+        { id: "shz3", title: "Prof. Dr.", name: "Semra SARUÇ", role: "Bölüm Başkan Yardımcısı", ext: "1862", email: "semrasaruc@anadolu.edu.tr", gender: "female" },
+        { id: "shz4", title: "Doç. Dr.", name: "Ayşe ÇEVİK", role: "Öğretim Üyesi", ext: "1897", email: "aysekiziltas@anadolu.edu.tr", gender: "female" },
+        { id: "shz5", title: "Doç. Dr.", name: "Hüsnünur ASLANTÜRK", role: "Öğretim Üyesi", ext: "1858", email: "husnunuraslanturk@anadolu.edu.tr", gender: "female" },
+        { id: "shz6", title: "Prof. Dr.", name: "Semra SARUÇ", role: "Öğretim Üyesi", ext: "1861", email: "semrasaruc@anadolu.edu.tr", gender: "female" },
+        { id: "shz7", title: "Prof. Dr.", name: "Köksal BÜYÜK", role: "Öğretim Üyesi", ext: "1859", email: "koksalbuyuk@anadolu.edu.tr", gender: "male" },
+        { id: "shz8", title: "Doç. Dr.", name: "Tahir Emre GENCER", role: "Öğretim Üyesi", ext: "1856", email: "tahiremregencer@anadolu.edu.tr", gender: "male" },
+        { id: "shz9", title: "Araş. Gör.", name: "Gizem ÖZKAN", role: "Öğretim Elemanı", ext: "1860", email: "gizemozkan576@anadolu.edu.tr", gender: "female" },
+        { id: "shz10", title: "Öğr. Gör. Dr.", name: "Yunus Serhat ÇAYIR", role: "Öğretim Elemanı", ext: "1864", email: "yunusserhatcayir@anadolu.edu.tr", gender: "male" },
+        { id: "shz11", title: "Araş. Gör.", name: "Dilara KESER GÜNENÇ", role: "Öğretim Elemanı", ext: "1857", email: "dilarakeser@anadolu.edu.tr", gender: "female" },
+        { id: "shz12", title: "Araş. Gör.", name: "Özge KELEBEK", role: "Öğretim Elemanı", ext: "1857", email: "ozge_kelebek@anadolu.edu.tr", gender: "female" }
+      ]},
+      { id: "odyoloji", name: "ODYOLOJİ BÖLÜMÜ", members: [
+        { id: "ody1", title: "Dr. Öğr. Üyesi", name: "Nurdan CANKUVVET", role: "Öğretim Üyesi", ext: "1879", email: "ncankuvvet@anadolu.edu.tr", gender: "female" }
+      ]},
+      { id: "beslenme", name: "BESLENME VE DİYETETİK BÖLÜMÜ", members: [
+        { id: "bes1", title: "Prof. Dr.", name: "GÖKHAN KUŞ", role: "Bölüm Başkanı", ext: "1867-3882", email: "gokhankus@anadolu.edu.tr", gender: "male" },
+        { id: "bes2", title: "", name: "Derya KABADAYI", role: "Bölüm Sekreteri", ext: "1851", email: "deryakabadayi@anadolu.edu.tr", gender: "female" },
+        { id: "bes3", title: "Prof. Dr.", name: "Nazan ERENOĞLU SON", role: "Öğretim Üyesi", ext: "1865", email: "neson@anadolu.edu.tr", gender: "female" },
+        { id: "bes4", title: "Doç. Dr.", name: "Hilal HIZLI GÜLDEMİR", role: "Bölüm Başk. Yard.", ext: "1898", email: "hilalhizliguldemir@anadolu.edu.tr", gender: "female" },
+        { id: "bes5", title: "Dr. Öğr. Üyesi", name: "Şule BAŞAR", role: "Bölüm Başk. Yard.", ext: "1869", email: "sbasar@anadolu.edu.tr", gender: "female" },
+        { id: "bes6", title: "Dr. Öğr. Üyesi", name: "Seren OĞUZ", role: "Öğretim Üyesi", ext: "1873", email: "serenoguz@anadolu.edu.tr", gender: "female" },
+        { id: "bes7", title: "Öğr. Gör. Dr.", name: "Emre ÇÖMLEKÇİ", role: "Öğretim Elemanı", ext: "1869", email: "emrecomlekci@anadolu.edu.tr", gender: "male" },
+        { id: "bes8", title: "Araş. Gör.", name: "Dilek SİVRİ", role: "Öğretim Elemanı", ext: "1866", email: "dileksivri@anadolu.edu.tr", gender: "female" },
+        { id: "bes9", title: "Araş. Gör.", name: "Gökçe Sueda AYDOĞDU", role: "Öğretim Elemanı", ext: "1866", email: "gokcesuedaaydogdu@anadolu.edu.tr", gender: "female" },
+        { id: "bes10", title: "Prof. Dr.", name: "Gökhan KUŞ", role: "Antrometri Z15 Derslik", ext: "3869", email: "gokhankus@anadolu.edu.tr", gender: "male" },
+        { id: "bes11", title: "Doç. Dr.", name: "Hilal Hızlı GÜLDEMİR", role: "Antrometri Z15 Derslik", ext: "1898-3869", email: "hilalhizliguldemir@anadolu.edu.tr", gender: "female" },
+        { id: "bes12", title: "", name: "Mutfak", role: "", ext: "3870", email: "", gender: "" }
+      ]},
+      { id: "idari", name: "İDARİ BİRİMLER", members: [
+        { id: "id1", title: "", name: "Nida KAVSAOĞLU", role: "Dekan Sekreteri", ext: "1841", email: "nakgun@anadolu.edu.tt", gender: "female" },
+        { id: "id2", title: "", name: "Nevra SOĞANCI", role: "Dekan Yardımcısı Sekreteri", ext: "1843", email: "nevrayenigelen@anadolu.edu.tr", gender: "female" },
+        { id: "id3", title: "", name: "Seda FIRTINA", role: "Fakülte Sekreter Sekreteri", ext: "1844", email: "sedaferah@anadolu.edu.tr", gender: "female" },
+        { id: "id4", title: "", name: "Esra YILDIZ KUŞAR", role: "Öğrenci İşleri - Beslenme", ext: "1889", email: "esrayildizkusar@anadolu.edu.tr", gender: "female" },
+        { id: "id5", title: "", name: "Gökhan DİLSİZ", role: "Öğrenci İşleri - DKT", ext: "1888", email: "gokhandilsiz@anadolu.edu.tr", gender: "male" },
+        { id: "id6", title: "", name: "Emine ÖZCAN", role: "Öğrenci İşleri - SHZ", ext: "1887", email: "emine_ozcan@anadolu.edu.tr", gender: "female" },
+        { id: "id7", title: "", name: "Ahmet Akif SELEN", role: "Ders Sınav Programlama", ext: "1885", email: "akif@anadolu.edu.tr", gender: "male" },
+        { id: "id8", title: "", name: "Recep BALIK", role: "Ayniyat - Satın Alma", ext: "1884", email: "rbalik@anadolu.edu.tr", gender: "male" },
+        { id: "id9", title: "", name: "Nuray HAZNEDAR", role: "", ext: "", email: "nurayhaznedar@anadolu.edu.tr", gender: "female" },
+        { id: "id10", title: "", name: "Özlem ÖĞRETMENOĞLU", role: "Tahakkuk", ext: "1882", email: "oogretmenoglu@anadolu.edu.tr", gender: "female" },
+        { id: "id11", title: "", name: "Ahmet KERİMOĞLU", role: "Bilgisayar Laboratuvarı", ext: "1894", email: "ahmet_kerimoglu@anadolu.edu.tr", gender: "male" },
+        { id: "id12", title: "", name: "Semiha BOYALAN", role: "DKT Bölüm Sekreteri", ext: "1877", email: "sboyalan@anadolu.edu.tr", gender: "female" },
+        { id: "id13", title: "", name: "Derya KABADAYI", role: "Beslenme Bölüm Sekreteri", ext: "1851", email: "deryakabadayi@anadolu.edu.tr", gender: "female" },
+        { id: "id14", title: "", name: "Emine ACAR", role: "SHZ Bölüm Sekreteri", ext: "1868", email: "emine_acar@anadolu.edu.tr", gender: "female" },
+        { id: "id15", title: "", name: "Ertuğrul YEŞİL", role: "Fotokopi", ext: "1893", email: "ertugruly@anadolu.edu.tr", gender: "male" },
+        { id: "id16", title: "", name: "Saadet YAVUZ", role: "Dekanlık Çay Ocağı", ext: "1848", email: "saadetyavuz@anadolu.edu.tr", gender: "female" },
+        { id: "id17", title: "", name: "Emine GÜLER", role: "Bölümler Çay Ocağı", ext: "1895", email: "emineguler357@anadolu.edu.tr", gender: "female" },
+        { id: "id18", title: "", name: "Ferdi DEMİR", role: "Danışma", ext: "1881", email: "ferdidemir@anadolu.edu.tr", gender: "male" },
+        { id: "id19", title: "", name: "Kadriye KARAMANLAR", role: "Danışma", ext: "1881", email: "kadriyecakmak@anadolu.edu.tr", gender: "female" },
+        { id: "id20", title: "", name: "Dilek ARIKAN", role: "Danışma", ext: "1881", email: "dilekarikan@anadolu.edu.tr", gender: "female" },
+        { id: "id21", title: "", name: "Personel Çay Ocağı", role: "Ortak Alan", ext: "1886", email: "", gender: "" },
+        { id: "id22", title: "", name: "İdare Amirliği", role: "İdari Birim", ext: "1883", email: "", gender: "" },
+        { id: "id23", title: "", name: "Sınav Birimi Ek Oda", role: "Ortak Alan", ext: "1890", email: "", gender: "" },
+        { id: "id24", title: "", name: "Misafir Öğretim Üyesi Odası", role: "Ortak Alan", ext: "1892", email: "", gender: "" },
+        { id: "id25", title: "", name: "Bölümler Toplantı Salonu", role: "Toplantı Salonu", ext: "1854", email: "", gender: "" },
+        { id: "id26", title: "", name: "Bölümler Toplantı Salonu 2", role: "Toplantı Salonu", ext: "1896", email: "", gender: "" },
+        { id: "id27", title: "", name: "Konferans Salonu", role: "Ortak Alan", ext: "1846", email: "", gender: "" },
+        { id: "id28", title: "", name: "KANTİN", role: "Ortak Alan", ext: "1880", email: "", gender: "" }
+      ]}
+    ];
+
+    var FEMALE_FIRST_NAMES = {
+      "nalan": 1, "nida": 1, "merve": 1, "nevra": 1, "seda": 1, "özlem": 1, "saadet": 1,
+      "elçin": 1, "semiha": 1, "semra": 1, "beyza": 1, "dilara": 1, "tuğçe": 1, "i̇layda": 1,
+      "ilayda": 1, "buğse": 1, "sacide": 1, "aliye": 1, "emine": 1, "ayşe": 1, "hüsnünur": 1,
+      "gizem": 1, "özge": 1, "nurdan": 1, "derya": 1, "nazan": 1, "hilal": 1, "şule": 1,
+      "seren": 1, "dilek": 1, "gökçe": 1, "esra": 1, "nuray": 1, "kadriye": 1, "fatma": 1,
+      "hatice": 1, "zeynep": 1, "elif": 1, "büşra": 1, "yasemin": 1, "selin": 1, "gül": 1,
+      "güler": 1, "canan": 1, "filiz": 1, "sevim": 1, "sevgi": 1, "nihal": 1, "handan": 1,
+      "ayfer": 1, "nilüfer": 1, "havva": 1, "gilara": 1
+    };
+
+    var MALE_FIRST_NAMES = {
+      "fehmi": 1, "eren": 1, "barış": 1, "hasan": 1, "batuhan": 1, "köksal": 1, "tahir": 1,
+      "yunus": 1, "gökhan": 1, "emre": 1, "ahmet": 1, "recep": 1, "ertugrul": 1, "ertuğrul": 1,
+      "ferdi": 1, "mehmet": 1, "mustafa": 1, "ali": 1, "hüseyin": 1, "ibrahim": 1, "ismail": 1,
+      "murat": 1, "osman": 1, "yusuf": 1, "veli": 1, "levent": 1, "mesut": 1, "oğuz": 1,
+      "serdar": 1, "sadettin": 1, "kadir": 1, "kemal": 1, "onur": 1, "burak": 1, "kaan": 1,
+      "kerem": 1, "tolga": 1, "selim": 1, "hakan": 1, "erkan": 1, "sinan": 1, "cem": 1
+    };
+
+    function normalizeTrToken(token) {
+      return (token || "")
+        .trim()
+        .toLocaleLowerCase("tr-TR")
+        .replace(/^i̇/, "i")
+        .replace(/[^a-zçğıöşü]/gi, "");
+    }
+
+    function detectGenderClass(member) {
+      if (member.gender === "male") return "gender-male";
+      if (member.gender === "female") return "gender-female";
+      var full = ((member.name || "") + " " + (member.role || "")).trim().toLocaleLowerCase("tr-TR");
+      if (!full) return "";
+      if (full.indexOf("oda") !== -1 || full.indexOf("salon") !== -1 || full.indexOf("mutfak") !== -1 ||
+          full.indexOf("çay ocağı") !== -1 || full.indexOf("kantın") !== -1 || full.indexOf("kantin") !== -1 ||
+          full.indexOf("danışma") !== -1 || full.indexOf("yazı işleri") !== -1 || full.indexOf("idare amirliği") !== -1 ||
+          full.indexOf("fotokopi") !== -1 || full.indexOf("yardımcısı") === 0) {
+        return "";
+      }
+      var rawParts = (member.name || "").trim().split(/\s+/);
+      for (var i = 0; i < rawParts.length; i++) {
+        var tok = normalizeTrToken(rawParts[i]);
+        if (!tok) continue;
+        if (FEMALE_FIRST_NAMES[tok]) return "gender-female";
+        if (MALE_FIRST_NAMES[tok]) return "gender-male";
+      }
+      return "";
+    }
+
+    function setGenderRadio(val) {
+      var m = document.getElementById("genderMale");
+      var f = document.getElementById("genderFemale");
+      if (m) m.checked = (val === "male");
+      if (f) f.checked = (val === "female");
+    }
+
+    function getGenderRadio() {
+      var sel = document.querySelector('input[name="personGender"]:checked');
+      return sel ? sel.value : "";
+    }
+
+    function buildOwaMailUrl(email) {
+      var clean = (email || "").trim();
+      if (!clean) return OWA_MAIL_URL;
+      return "https://eposta.anadolu.edu.tr/owa/#path=/mail/action/compose&to=" + encodeURIComponent(clean);
+    }
+
+    var data = loadData();
+    var isAdmin = false;
+    var dragState = { unitId: null, personId: null };
+    var dragUnitId = null;
+
+    function loadData() {
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function isFirebaseEnabled() {
+      return typeof FIREBASE_DB_URL === "string" && FIREBASE_DB_URL.indexOf("http") === 0 && FIREBASE_DB_URL.indexOf("PROJE-ADI") === -1;
+    }
+
+    function fbUrl(subPath) {
+      return FIREBASE_DB_URL.replace(/\/+$/, "") + FB_PATH + (subPath || "") + ".json";
+    }
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+      if (!isFirebaseEnabled() || !isAdmin) return;
+      var payload = JSON.stringify({ units: data, updatedAt: Date.now() });
+      lastFbSnapshot = payload;
+      fetch(fbUrl("/data"), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: payload }).catch(function() {});
+    }
+
+    function saveInfoToFirebase(infoHtml) {
+      if (!isFirebaseEnabled() || !isAdmin) return;
+      fetch(fbUrl("/info"), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: JSON.stringify({ html: infoHtml, updatedAt: Date.now() }) }).catch(function() {});
+    }
+
+    function pullFromFirebase(isInitial) {
+      if (!isFirebaseEnabled()) return;
+      fetch(fbUrl("") + "?t=" + Date.now(), { cache: "no-store" })
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(remote) {
+          if (!remote) return;
+          var changed = false;
+          if (remote.data && Array.isArray(remote.data.units) && remote.data.units.length > 0) {
+            var snap = JSON.stringify(remote.data);
+            if (snap !== lastFbSnapshot && !isAdmin) {
+              lastFbSnapshot = snap; data = remote.data.units;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+              changed = true;
+            } else if (isInitial) { lastFbSnapshot = snap; data = remote.data.units; changed = true; }
+          }
+          if (remote.info && typeof remote.info.html === "string") {
+            var infoStrip = document.getElementById("infoStrip");
+            if (infoStrip && !isAdmin && infoStrip.innerHTML !== remote.info.html) {
+              infoStrip.innerHTML = remote.info.html;
+              try { localStorage.setItem(INFO_STORAGE_KEY, remote.info.html); } catch (e) {}
+            }
+          }
+          if (changed) render();
+        })
+        .catch(function() {});
+    }
+
+    function startFirebaseSync() {
+      if (!isFirebaseEnabled()) return;
+      pullFromFirebase(true);
+      if (fbPollTimer) clearInterval(fbPollTimer);
+      fbPollTimer = setInterval(function() { pullFromFirebase(false); }, 6000);
+    }
+
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+    function updateClock() {
+      var now = new Date();
+      var days = ["PAZAR", "PAZARTESİ", "SALI", "ÇARŞAMBA", "PERŞEMBE", "CUMA", "CUMARTESİ"];
+      var el = document.getElementById("liveClock");
+      if (el) el.textContent = pad2(now.getDate()) + "." + pad2(now.getMonth() + 1) + "." + now.getFullYear() + " - " + days[now.getDay()] + " - " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds());
+    }
+
+    function setInfoEditable(editable) {
+      var infoStrip = document.getElementById("infoStrip");
+      if (infoStrip) infoStrip.contentEditable = editable ? "true" : "false";
+    }
+
+    function handleAuthClick() {
+      if (isAdmin) {
+        isAdmin = false; document.body.classList.remove("is-admin"); setInfoEditable(false);
+        var btn = document.getElementById("authBtn"); btn.textContent = "Yönetici Girişi"; btn.className = "btn btn-navy"; render();
+      } else {
+        document.getElementById("loginError").style.display = "none"; document.getElementById("adminPass").value = "";
+        openModal("loginModal"); setTimeout(function() { document.getElementById("adminPass").focus(); }, 80);
+      }
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      var passEl = document.getElementById("adminPass");
+      var errEl = document.getElementById("loginError");
+      if (passEl && passEl.value === ADMIN_PASSWORD) {
+        isAdmin = true;
+        document.body.classList.add("is-admin");
+        setInfoEditable(true);
+        var btn = document.getElementById("authBtn");
+        if (btn) { btn.textContent = "Çıkış Yap"; btn.className = "btn btn-red"; }
+        if (errEl) errEl.style.display = "none";
+        closeModal("loginModal");
+        render();
+      } else if (errEl) {
+        errEl.style.display = "block";
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function populateUnitSelects() {
+      var filterEl = document.getElementById("unitFilter"), prev = filterEl.value, foundPrev = false;
+      filterEl.innerHTML = '<option value="ALL">Tüm Birimler</option>';
+      for (var i = 0; i < data.length; i++) {
+        var opt = document.createElement("option"); opt.value = data[i].id; opt.textContent = data[i].name;
+        if (data[i].id === prev) foundPrev = true; filterEl.appendChild(opt);
+      }
+      filterEl.value = foundPrev ? prev : "ALL";
+      var modalSel = document.getElementById("personUnitSelect"); modalSel.innerHTML = "";
+      for (var j = 0; j < data.length; j++) {
+        var opt2 = document.createElement("option"); opt2.value = data[j].id; opt2.textContent = data[j].name; modalSel.appendChild(opt2);
+      }
+    }
+
+    function findUnit(unitId) {
+      for (var i = 0; i < data.length; i++) if (data[i].id === unitId) return data[i];
+      return null;
+    }
+
+    function openPersonModal(unitId, personId) {
+      if (!isAdmin) return;
+      populateUnitSelects();
+      var titleEl = document.getElementById("personModalTitle");
+      if (personId && unitId) {
+        var unit = findUnit(unitId), person = null;
+        if (unit) for (var i = 0; i < unit.members.length; i++) if (unit.members[i].id === personId) person = unit.members[i];
+        if (!person) return;
+        titleEl.textContent = "Personel Düzenle";
+        document.getElementById("editUnitId").value = unitId; document.getElementById("editPersonId").value = personId;
+        document.getElementById("personUnitSelect").value = unitId; document.getElementById("personTitle").value = person.title || "";
+        document.getElementById("personName").value = person.name || ""; document.getElementById("personRole").value = person.role || "";
+        document.getElementById("personExt").value = person.ext || ""; document.getElementById("personEmail").value = person.email || "";
+        var g = person.gender || (detectGenderClass(person) === "gender-male" ? "male" : detectGenderClass(person) === "gender-female" ? "female" : "");
+        setGenderRadio(g);
+      } else {
+        titleEl.textContent = "Yeni Personel Ekle";
+        document.getElementById("editUnitId").value = ""; document.getElementById("editPersonId").value = "";
+        if (unitId) document.getElementById("personUnitSelect").value = unitId;
+        document.getElementById("personTitle").value = ""; document.getElementById("personName").value = "";
+        document.getElementById("personRole").value = ""; document.getElementById("personExt").value = ""; document.getElementById("personEmail").value = "";
+        setGenderRadio("");
+      }
+      openModal("personModal");
+    }
+
+    function savePerson(e) {
+      e.preventDefault(); if (!isAdmin) return;
+      var oldUnitId = document.getElementById("editUnitId").value, personId = document.getElementById("editPersonId").value, targetUnitId = document.getElementById("personUnitSelect").value;
+      var obj = {
+        id: personId || "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        title: document.getElementById("personTitle").value.trim(),
+        name: document.getElementById("personName").value.trim(),
+        role: document.getElementById("personRole").value.trim(),
+        ext: document.getElementById("personExt").value.trim(),
+        email: document.getElementById("personEmail").value.trim(),
+        gender: getGenderRadio()
+      };
+      if (personId && oldUnitId) {
+        var oldUnit = findUnit(oldUnitId), idx = -1;
+        for (var i = 0; i < oldUnit.members.length; i++) if (oldUnit.members[i].id === personId) idx = i;
+        if (oldUnitId === targetUnitId && idx !== -1) oldUnit.members[idx] = obj;
+        else if (idx !== -1) { oldUnit.members.splice(idx, 1); findUnit(targetUnitId).members.push(obj); }
+      } else findUnit(targetUnitId).members.push(obj);
+      saveData(); closeModal("personModal"); render();
+    }
+
+    function deletePerson(unitId, personId) {
+      if (!isAdmin) return;
+      var unit = findUnit(unitId); if (!unit) return;
+      var name = "";
+      for (var i = 0; i < unit.members.length; i++) if (unit.members[i].id === personId) name = unit.members[i].name;
+      if (confirm('"' + name + '" kaydını silmek istediğinize emin misiniz?')) {
+        unit.members = unit.members.filter(function(m) { return m.id !== personId; });
+        saveData(); render();
+      }
+    }
+
+    function openUnitModal() { if (!isAdmin) return; document.getElementById("newUnitName").value = ""; openModal("unitModal"); }
+    function saveUnit(e) {
+      e.preventDefault(); if (!isAdmin) return;
+      var name = document.getElementById("newUnitName").value.trim().toLocaleUpperCase("tr-TR"); if (!name) return;
+      data.push({ id: "u_" + Date.now(), name: name, members: [] }); saveData(); closeModal("unitModal"); render();
+    }
+
+    function openEditUnitModal(unitId) {
+      if (!isAdmin) return; var unit = findUnit(unitId); if (!unit) return;
+      document.getElementById("editUnitTargetId").value = unit.id; document.getElementById("editUnitName").value = unit.name || "";
+      openModal("editUnitModal"); setTimeout(function() { document.getElementById("editUnitName").focus(); }, 80);
+    }
+
+    function saveEditedUnit(e) {
+      e.preventDefault(); if (!isAdmin) return;
+      var unitId = document.getElementById("editUnitTargetId").value, name = document.getElementById("editUnitName").value.trim().toLocaleUpperCase("tr-TR");
+      if (!unitId || !name) return; var unit = findUnit(unitId); if (!unit) return;
+      unit.name = name; saveData(); closeModal("editUnitModal"); render();
+    }
+
+    function deleteUnit(unitId) {
+      if (!isAdmin) return; var unit = findUnit(unitId); if (!unit) return;
+      if (confirm('"' + unit.name + '" birimini silmek istediğinize emin misiniz?')) {
+        data = data.filter(function(u) { return u.id !== unitId; }); saveData(); render();
+      }
+    }
+
+    function resetToDefault() {
+      if (!isAdmin) return;
+      if (confirm("Excel'deki başlangıç listesine dönülsün mü?")) {
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(INFO_STORAGE_KEY); } catch (e) {}
+        data = JSON.parse(JSON.stringify(INITIAL_DATA)); location.reload();
+      }
+    }
+
+    function exportJsonData() {
+      if (!isAdmin) return;
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "sbf-rehber-veri.json"; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function moveUnit(fromUnitId, toUnitId) {
+      if (!fromUnitId || !toUnitId || fromUnitId === toUnitId) return;
+      var fromIdx = -1, toIdx = -1;
+      for (var i = 0; i < data.length; i++) { if (data[i].id === fromUnitId) fromIdx = i; if (data[i].id === toUnitId) toIdx = i; }
+      if (fromIdx === -1 || toIdx === -1) return;
+      var moved = data.splice(fromIdx, 1)[0]; data.splice(toIdx, 0, moved); dragUnitId = null; saveData(); render();
+    }
+
+    function movePerson(fromUnitId, personId, toUnitId, beforePersonId) {
+      var fromUnit = findUnit(fromUnitId), toUnit = findUnit(toUnitId); if (!fromUnit || !toUnit) return;
+      var fromIdx = -1;
+      for (var i = 0; i < fromUnit.members.length; i++) if (fromUnit.members[i].id === personId) fromIdx = i;
+      if (fromIdx === -1 || (fromUnitId === toUnitId && personId === beforePersonId)) return;
+      var moved = fromUnit.members.splice(fromIdx, 1)[0];
+      if (beforePersonId) {
+        var toIdx = -1;
+        for (var j = 0; j < toUnit.members.length; j++) if (toUnit.members[j].id === beforePersonId) toIdx = j;
+        if (toIdx !== -1) toUnit.members.splice(toIdx, 0, moved); else toUnit.members.push(moved);
+      } else toUnit.members.push(moved);
+      dragState = { unitId: null, personId: null }; saveData(); render();
+    }
+
+    function render() {
+      populateUnitSelects();
+      var grid = document.getElementById("unitsGrid"), filterVal = document.getElementById("unitFilter").value, query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("tr-TR");
+      grid.innerHTML = ""; var totalShown = 0;
+
+      for (var u = 0; u < data.length; u++) {
+        (function(unit) {
+          if (filterVal !== "ALL" && unit.id !== filterVal) return;
+          var filteredMembers = unit.members.filter(function(m) {
+            if (!query) return true;
+            return (unit.name + " " + m.title + " " + m.name + " " + m.role + " " + m.ext + " " + m.email).toLocaleLowerCase("tr-TR").indexOf(query) !== -1;
+          });
+          if (query && filteredMembers.length === 0) return;
+          totalShown++;
+
+          var card = document.createElement("section"); card.className = "unit-card";
+          var header = document.createElement("div"); header.className = "unit-header";
+          var titleEl = document.createElement("div"); titleEl.className = "unit-title"; titleEl.textContent = unit.name; header.appendChild(titleEl);
+          var meta = document.createElement("div"); meta.className = "unit-meta";
+          var countPill = document.createElement("span"); countPill.className = "count-pill"; countPill.textContent = filteredMembers.length; meta.appendChild(countPill);
+
+          var addBtn = document.createElement("button"); addBtn.className = "unit-admin-btn"; addBtn.type = "button"; addBtn.textContent = "+ Ekle";
+          addBtn.addEventListener("click", function() { openPersonModal(unit.id, null); }); meta.appendChild(addBtn);
+          var editUnitBtn = document.createElement("button"); editUnitBtn.className = "unit-admin-btn"; editUnitBtn.type = "button"; editUnitBtn.title = "Birim Adını Düzenle"; editUnitBtn.textContent = "✎";
+          editUnitBtn.addEventListener("click", function() { openEditUnitModal(unit.id); }); meta.appendChild(editUnitBtn);
+          var delUnitBtn = document.createElement("button"); delUnitBtn.className = "unit-admin-btn"; delUnitBtn.type = "button"; delUnitBtn.textContent = "Sil";
+          delUnitBtn.addEventListener("click", function() { deleteUnit(unit.id); }); meta.appendChild(delUnitBtn);
+          header.appendChild(meta); card.appendChild(header);
+
+          var list = document.createElement("div"); list.className = "unit-list";
+          if (isAdmin) {
+            list.addEventListener("dragover", function(e) { e.preventDefault(); list.classList.add("drag-over"); });
+            list.addEventListener("dragleave", function() { list.classList.remove("drag-over"); });
+            list.addEventListener("drop", function(e) {
+              e.preventDefault(); list.classList.remove("drag-over"); if (!dragState.personId) return;
+              var targetRow = e.target.closest ? e.target.closest(".person-row") : null;
+              movePerson(dragState.unitId, dragState.personId, unit.id, targetRow ? targetRow.dataset.personId : null);
+            });
+          }
+
+          if (filteredMembers.length === 0) {
+            var empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "Bu birimde kayıt bulunmuyor."; list.appendChild(empty);
+          } else {
+            for (var i = 0; i < filteredMembers.length; i++) {
+              (function(m, idx) {
+                var genderClass = detectGenderClass(m);
+                var row = document.createElement("div");
+                row.className = "person-row" + (genderClass ? " " + genderClass : "");
+                row.dataset.personId = m.id; row.draggable = isAdmin;
+                if (isAdmin) {
+                  row.addEventListener("dragstart", function(e) { dragState = { unitId: unit.id, personId: m.id }; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", m.id); } catch (err) {} });
+                  row.addEventListener("dragover", function(e) { e.preventDefault(); row.style.borderTop = "2px solid var(--red)"; });
+                  row.addEventListener("dragleave", function() { row.style.borderTop = ""; });
+                  row.addEventListener("drop", function(e) { e.preventDefault(); e.stopPropagation(); row.style.borderTop = ""; if (dragState.personId) movePerson(dragState.unitId, dragState.personId, unit.id, m.id); });
+                  row.addEventListener("dragend", function() { row.classList.remove("dragging"); document.querySelectorAll(".person-row").forEach(function(r) { r.style.borderTop = ""; }); document.querySelectorAll(".drag-over").forEach(function(k) { k.classList.remove("drag-over"); }); });
+                }
+                var dragHandle = document.createElement("span"); dragHandle.className = "drag-handle"; dragHandle.textContent = "⋮⋮"; row.appendChild(dragHandle);
+                var indexSpan = document.createElement("span"); indexSpan.className = "person-index"; indexSpan.textContent = (idx + 1) + "."; row.appendChild(indexSpan);
+                var info = document.createElement("div"); info.className = "person-info";
+                var nameLine = document.createElement("div"); nameLine.className = "person-name-line";
+                if (m.title) { var titleSpan = document.createElement("span"); titleSpan.className = "person-title"; titleSpan.textContent = m.title + " "; nameLine.appendChild(titleSpan); }
+                var nameSpan = document.createElement("span"); nameSpan.className = "person-name"; nameSpan.textContent = m.name; nameLine.appendChild(nameSpan); info.appendChild(nameLine);
+                if (m.role) { var roleDiv = document.createElement("div"); roleDiv.className = "person-role"; roleDiv.textContent = m.role; info.appendChild(roleDiv); }
+                if (m.email) { var emailA = document.createElement("a"); emailA.className = "person-email"; emailA.href = buildOwaMailUrl(m.email); emailA.target = "_blank"; emailA.rel = "noopener noreferrer"; emailA.textContent = "✉ " + m.email; info.appendChild(emailA); }
+                row.appendChild(info);
+                var extSpan = document.createElement("span"); extSpan.className = m.ext ? "ext-badge" : "ext-badge empty"; extSpan.textContent = m.ext || "-"; row.appendChild(extSpan);
+                var actions = document.createElement("div"); actions.className = "row-actions";
+                var editBtn = document.createElement("button"); editBtn.className = "icon-btn edit"; editBtn.type = "button"; editBtn.textContent = "✎"; editBtn.addEventListener("click", function() { openPersonModal(unit.id, m.id); }); actions.appendChild(editBtn);
+                var delBtn = document.createElement("button"); delBtn.className = "icon-btn del"; delBtn.type = "button"; delBtn.textContent = "🗑"; delBtn.addEventListener("click", function() { deletePerson(unit.id, m.id); }); actions.appendChild(delBtn);
+                row.appendChild(actions); list.appendChild(row);
+              })(filteredMembers[i], i);
+            }
+          }
+
+          if (isAdmin) {
+            card.draggable = true;
+            card.addEventListener("dragstart", function(e) { if (dragState.personId || (e.target.closest && e.target.closest(".person-row"))) return; dragUnitId = unit.id; card.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", unit.id); } catch (err) {} });
+            card.addEventListener("dragover", function(e) { if (!dragUnitId || dragUnitId === unit.id) return; e.preventDefault(); card.classList.add("drag-over-unit"); });
+            card.addEventListener("dragleave", function() { card.classList.remove("drag-over-unit"); });
+            card.addEventListener("drop", function(e) { if (!dragUnitId || dragUnitId === unit.id) return; e.preventDefault(); card.classList.remove("drag-over-unit"); moveUnit(dragUnitId, unit.id); });
+            card.addEventListener("dragend", function() { dragUnitId = null; card.classList.remove("dragging"); document.querySelectorAll(".unit-card").forEach(function(c) { c.classList.remove("drag-over-unit"); }); });
+          }
+
+          card.appendChild(list); grid.appendChild(card);
+        })(data[u]);
+      }
+
+      if (totalShown === 0) grid.innerHTML = '<div style="grid-column:1/-1; background:#fff; border-radius:12px; padding:28px; text-align:center; color:#475569; font-weight:700;">Aramanıza uygun kayıt bulunamadı.</div>';
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      document.getElementById("authBtn").addEventListener("click", handleAuthClick);
+      document.getElementById("unitFilter").addEventListener("change", render);
+      document.getElementById("searchInput").addEventListener("input", render);
+      document.getElementById("printBtn").addEventListener("click", function() { window.print(); });
+      document.getElementById("addPersonGlobalBtn").addEventListener("click", function() { openPersonModal(null, null); });
+      document.getElementById("addUnitBtn").addEventListener("click", openUnitModal);
+      document.getElementById("exportJsonBtn").addEventListener("click", exportJsonData);
+      document.getElementById("resetBtn").addEventListener("click", resetToDefault);
+      document.getElementById("loginForm").addEventListener("submit", submitLogin);
+      document.getElementById("personForm").addEventListener("submit", savePerson);
+      document.getElementById("unitForm").addEventListener("submit", saveUnit);
+      document.getElementById("editUnitForm").addEventListener("submit", saveEditedUnit);
+      document.querySelectorAll("[data-close]").forEach(function(btn) { btn.addEventListener("click", function() { closeModal(btn.getAttribute("data-close")); }); });
+
+      var infoStrip = document.getElementById("infoStrip");
+      try { var savedInfo = localStorage.getItem(INFO_STORAGE_KEY); if (savedInfo && infoStrip) infoStrip.innerHTML = savedInfo; } catch (e) {}
+      if (infoStrip) infoStrip.addEventListener("input", function() { try { localStorage.setItem(INFO_STORAGE_KEY, infoStrip.innerHTML); } catch (e) {} saveInfoToFirebase(infoStrip.innerHTML); });
+      setInfoEditable(false);
+
+      document.getElementById("searchInput").value = "";
+      updateClock(); setInterval(updateClock, 1000); render(); startFirebaseSync();
+    });
+  </script>
+</body>
+</html>
