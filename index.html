@@ -414,11 +414,12 @@
 
   <div class="modal-backdrop" id="loginModal">
     <div class="modal">
-      <div class="modal-header"><h3>Yönetici Girişi</h3><button class="modal-close" type="button" data-close="loginModal">×</button></div>
+      <div class="modal-header"><h3>Yönetici Girişi</h3><button class="modal-close" type="button" data-close="loginModal">&times;</button></div>
       <form id="loginForm">
         <div class="modal-body">
+          <div class="form-group"><label for="adminEmail">Yönetici E-posta</label><input type="email" id="adminEmail" placeholder="admin@sbf.anadolu.edu.tr" required /></div>
           <div class="form-group"><label for="adminPass">Yönetici Şifresi</label><input type="password" id="adminPass" placeholder="Şifreyi giriniz..." required /></div>
-          <div class="error-msg" id="loginError">Hatalı şifre! Lütfen tekrar deneyin.</div>
+          <div class="error-msg" id="loginError">Giriş başarısız! E-posta veya şifreyi kontrol edin.</div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-outline" data-close="loginModal">İptal</button><button type="submit" class="btn btn-red">Giriş Yap</button></div>
       </form>
@@ -427,7 +428,7 @@
 
   <div class="modal-backdrop" id="personModal">
     <div class="modal">
-      <div class="modal-header"><h3 id="personModalTitle">Yeni Personel Ekle</h3><button class="modal-close" type="button" data-close="personModal">×</button></div>
+      <div class="modal-header"><h3 id="personModalTitle">Yeni Personel Ekle</h3><button class="modal-close" type="button" data-close="personModal">&times;</button></div>
       <form id="personForm">
         <div class="modal-body">
           <input type="hidden" id="editUnitId" /><input type="hidden" id="editPersonId" />
@@ -452,7 +453,7 @@
 
   <div class="modal-backdrop" id="editUnitModal">
     <div class="modal">
-      <div class="modal-header"><h3>Birim Adını Düzenle</h3><button class="modal-close" type="button" data-close="editUnitModal">×</button></div>
+      <div class="modal-header"><h3>Birim Adını Düzenle</h3><button class="modal-close" type="button" data-close="editUnitModal">&times;</button></div>
       <form id="editUnitForm">
         <div class="modal-body">
           <input type="hidden" id="editUnitTargetId" />
@@ -465,7 +466,7 @@
 
   <div class="modal-backdrop" id="unitModal">
     <div class="modal">
-      <div class="modal-header"><h3>Yeni Birim Ekle</h3><button class="modal-close" type="button" data-close="unitModal">×</button></div>
+      <div class="modal-header"><h3>Yeni Birim Ekle</h3><button class="modal-close" type="button" data-close="unitModal">&times;</button></div>
       <form id="unitForm">
         <div class="modal-body">
           <div class="form-group"><label for="newUnitName">Birim Adı</label><input type="text" id="newUnitName" required /></div>
@@ -476,14 +477,15 @@
   </div>
 
   <script>
-    var ADMIN_PASSWORD = "12345sbf";
     var STORAGE_KEY = "sbf_rehber_data_v5";
     var INFO_STORAGE_KEY = "sbf_rehber_info_v1";
     var FIREBASE_DB_URL = "https://sbf-rehber-default-rtdb.europe-west1.firebasedatabase.app";
+    var FIREBASE_WEB_API_KEY = "AIzaSyA9sJfGzE19637Z2Ipb1ffKxOtEN1j2zvA";
     var FB_PATH = "/sbf_rehber";
     var OWA_MAIL_URL = "https://eposta.anadolu.edu.tr/owa/#path=/mail";
     var fbPollTimer = null;
     var lastFbSnapshot = "";
+    var authSession = null;
 
     var INITIAL_DATA = [
       { id: "dekanlik", name: "DEKANLIK", members: [
@@ -705,8 +707,62 @@
       return typeof FIREBASE_DB_URL === "string" && FIREBASE_DB_URL.indexOf("http") === 0 && FIREBASE_DB_URL.indexOf("PROJE-ADI") === -1;
     }
 
-    function fbUrl(subPath) {
-      return FIREBASE_DB_URL.replace(/\/+$/, "") + FB_PATH + (subPath || "") + ".json";
+    function isAuthConfigured() {
+      return typeof FIREBASE_WEB_API_KEY === "string" && FIREBASE_WEB_API_KEY.length > 10 && FIREBASE_WEB_API_KEY.indexOf("FIREBASE_WEB_API_KEY_BURAYA") === -1;
+    }
+
+    function fbUrl(subPath, authToken) {
+      var base = FIREBASE_DB_URL.replace(/\/+$/, "") + FB_PATH + (subPath || "") + ".json";
+      return authToken ? base + "?auth=" + encodeURIComponent(authToken) : base;
+    }
+
+    function signInWithFirebaseAuth(email, password) {
+      if (!isAuthConfigured()) {
+        return Promise.reject(new Error("FIREBASE_WEB_API_KEY ayarlanmamış."));
+      }
+      var endpoint = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY);
+      return fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json;charset=utf-8" },
+        body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+      }).then(function(res) {
+        return res.json().then(function(json) {
+          if (!res.ok || !json.idToken) throw new Error((json.error && json.error.message) || "Giriş başarısız.");
+          var expiresIn = parseInt(json.expiresIn || "3600", 10);
+          authSession = {
+            idToken: json.idToken,
+            refreshToken: json.refreshToken || "",
+            email: json.email || email,
+            expiresAt: Date.now() + (expiresIn - 60) * 1000
+          };
+          return authSession;
+        });
+      });
+    }
+
+    function refreshFirebaseToken() {
+      if (!authSession || !authSession.refreshToken || !isAuthConfigured()) return Promise.resolve(null);
+      var endpoint = "https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(FIREBASE_WEB_API_KEY);
+      return fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(authSession.refreshToken)
+      }).then(function(res) {
+        return res.ok ? res.json() : null;
+      }).then(function(json) {
+        if (!json || !json.id_token) return null;
+        var expiresIn = parseInt(json.expires_in || "3600", 10);
+        authSession.idToken = json.id_token;
+        if (json.refresh_token) authSession.refreshToken = json.refresh_token;
+        authSession.expiresAt = Date.now() + (expiresIn - 60) * 1000;
+        return authSession.idToken;
+      }).catch(function() { return null; });
+    }
+
+    function getValidAuthToken() {
+      if (!authSession || !authSession.idToken) return Promise.resolve(null);
+      if (Date.now() < authSession.expiresAt) return Promise.resolve(authSession.idToken);
+      return refreshFirebaseToken();
     }
 
     function saveData() {
@@ -714,12 +770,19 @@
       if (!isFirebaseEnabled() || !isAdmin) return;
       var payload = JSON.stringify({ units: data, updatedAt: Date.now() });
       lastFbSnapshot = payload;
-      fetch(fbUrl("/data"), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: payload }).catch(function() {});
+      getValidAuthToken().then(function(token) {
+        if (!token) return;
+        fetch(fbUrl("/data", token), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: payload }).catch(function() {});
+      });
     }
 
     function saveInfoToFirebase(infoHtml) {
       if (!isFirebaseEnabled() || !isAdmin) return;
-      fetch(fbUrl("/info"), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: JSON.stringify({ html: infoHtml, updatedAt: Date.now() }) }).catch(function() {});
+      var payload = JSON.stringify({ html: infoHtml, updatedAt: Date.now() });
+      getValidAuthToken().then(function(token) {
+        if (!token) return;
+        fetch(fbUrl("/info", token), { method: "PUT", headers: { "Content-Type": "application/json;charset=utf-8" }, body: payload }).catch(function() {});
+      });
     }
 
     function pullFromFirebase(isInitial) {
@@ -774,19 +837,24 @@
 
     function handleAuthClick() {
       if (isAdmin) {
+        authSession = null;
         isAdmin = false; document.body.classList.remove("is-admin"); setInfoEditable(false);
         var btn = document.getElementById("authBtn"); btn.textContent = "Yönetici Girişi"; btn.className = "btn btn-navy"; render();
       } else {
         document.getElementById("loginError").style.display = "none"; document.getElementById("adminPass").value = "";
-        openModal("loginModal"); setTimeout(function() { document.getElementById("adminPass").focus(); }, 80);
+        openModal("loginModal"); setTimeout(function() { document.getElementById("adminEmail").focus(); }, 80);
       }
     }
 
     function submitLogin(e) {
       e.preventDefault();
+      var emailEl = document.getElementById("adminEmail");
       var passEl = document.getElementById("adminPass");
       var errEl = document.getElementById("loginError");
-      if (passEl && passEl.value === ADMIN_PASSWORD) {
+      var email = emailEl ? emailEl.value.trim() : "";
+      var pass = passEl ? passEl.value : "";
+
+      signInWithFirebaseAuth(email, pass).then(function() {
         isAdmin = true;
         document.body.classList.add("is-admin");
         setInfoEditable(true);
@@ -795,9 +863,12 @@
         if (errEl) errEl.style.display = "none";
         closeModal("loginModal");
         render();
-      } else if (errEl) {
-        errEl.style.display = "block";
-      }
+      }).catch(function(err) {
+        if (errEl) {
+          errEl.textContent = (err && err.message) ? ("Giriş başarısız: " + err.message) : "Hatalı şifre! Lütfen tekrar deneyin.";
+          errEl.style.display = "block";
+        }
+      });
     }
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
